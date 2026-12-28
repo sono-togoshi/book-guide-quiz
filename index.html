@@ -1,0 +1,281 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Book Guide Quiz</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 20px;
+  background: #f5f0e6;
+  color: #333;
+  font-family: sans-serif;
+  text-align: center;
+}
+
+h1 {
+  font-size: 25px;
+  color: #59452f;
+}
+
+#quizArea {
+  max-width: 650px;
+  margin: 20px auto;
+  padding: 20px;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px #0002;
+}
+
+#question {
+  font-size: 19px;
+  font-weight: bold;
+  margin-bottom: 20px;
+}
+
+.choice {
+  display: block;
+  width: 100%;
+  margin: 10px 0;
+  padding: 14px;
+  border: 1px solid #b9a98f;
+  border-radius: 8px;
+  background: #fffdf8;
+  font-size: 17px;
+  cursor: pointer;
+}
+
+.choice:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+#message {
+  margin: 18px 0;
+  font-weight: bold;
+  min-height: 28px;
+}
+
+#artwork {
+  position: relative;
+  width: 100%;
+  max-width: 800px;
+  margin: 25px auto;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+}
+
+#artwork img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+#progress {
+  margin: 15px;
+  font-size: 16px;
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>Book Guide Quiz</h1>
+
+<div id="quizArea">
+  <div id="question">クイズを読み込んでいます。</div>
+  <div id="choices"></div>
+  <div id="message"></div>
+</div>
+
+<div id="progress"></div>
+
+<h2>あなたの完成作品</h2>
+<div id="artwork"></div>
+
+<script>
+const STORAGE_KEY = "book-guide-quiz-progress";
+
+const params = new URLSearchParams(location.search);
+const quizNumber = Number(params.get("q")) || 1;
+
+let questions = [];
+let answers = [];
+let visited = [];
+
+const questionArea = document.getElementById("question");
+const choicesArea = document.getElementById("choices");
+const messageArea = document.getElementById("message");
+
+function loadProgress() {
+  try {
+    visited = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+  } catch {
+    visited = [];
+  }
+
+  if (!Array.isArray(visited)) visited = [];
+}
+
+function saveProgress() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(visited));
+}
+
+async function start() {
+  if (quizNumber < 1 || quizNumber > 4) {
+    questionArea.textContent = "QRコードが正しくありません。";
+    return;
+  }
+
+  loadProgress();
+
+  try {
+    const [quizResponse, answerResponse] = await Promise.all([
+      fetch("Quiz.txt"),
+      fetch("Anser.txt")
+    ]);
+
+    if (!quizResponse.ok || !answerResponse.ok) {
+      throw new Error("ファイルを読み込めません。");
+    }
+
+    const quizText = await quizResponse.text();
+    const answerText = await answerResponse.text();
+
+    parseQuestions(quizText);
+    answers = answerText.trim().split(/\s+/);
+
+    showQuiz();
+    showArtwork();
+
+  } catch (error) {
+    questionArea.textContent =
+      "クイズを読み込めませんでした。ファイルを確認してください。";
+  }
+}
+
+function parseQuestions(text) {
+  const lines = text.split(/\r?\n/);
+  questions = [];
+
+  let current = null;
+
+  for (const line of lines) {
+    const qMatch = line.trim().match(/^Q([1-4])\s*(.+)$/);
+
+    if (qMatch) {
+      if (current) questions.push(current);
+
+      current = {
+        number: Number(qMatch[1]),
+        text: qMatch[2],
+        choices: []
+      };
+
+      continue;
+    }
+
+    const aMatch = line.trim().match(/^([A-D])\s*(.+)$/);
+
+    if (aMatch && current) {
+      current.choices.push({
+        letter: aMatch[1],
+        text: aMatch[2]
+      });
+    }
+  }
+
+  if (current) questions.push(current);
+}
+
+function showQuiz() {
+  const quiz = questions.find(q => q.number === quizNumber);
+
+  if (!quiz || quiz.choices.length !== 4) {
+    questionArea.textContent = "問題データを確認してください。";
+    return;
+  }
+
+  if (visited.includes(quizNumber)) {
+    questionArea.textContent = "このクイズは正解済みです！";
+    messageArea.textContent = "画像は完成作品に追加されています。";
+    return;
+  }
+
+  questionArea.textContent =
+    "Q" + quizNumber + "　" + quiz.text;
+
+  choicesArea.innerHTML = "";
+
+  quiz.choices.forEach(choice => {
+    const button = document.createElement("button");
+    button.className = "choice";
+    button.textContent = choice.letter + "　" + choice.text;
+
+    button.addEventListener("click", () => {
+      checkAnswer(choice.letter, button);
+    });
+
+    choicesArea.appendChild(button);
+  });
+}
+
+function checkAnswer(selected, button) {
+  const correct = answers[quizNumber - 1];
+
+  if (selected === correct) {
+    messageArea.textContent = "正解！画像を獲得しました。";
+
+    if (!visited.includes(quizNumber)) {
+      visited.push(quizNumber);
+      saveProgress();
+    }
+
+    document.querySelectorAll(".choice").forEach(b => {
+      b.disabled = true;
+    });
+
+    showArtwork();
+    showProgress();
+
+  } else {
+    messageArea.textContent = "残念！もう一度挑戦してみよう。";
+  }
+}
+
+function showArtwork() {
+  const artwork = document.getElementById("artwork");
+  artwork.innerHTML = "";
+
+  for (let i = 1; i <= 4; i++) {
+    if (visited.includes(i)) {
+      const img = document.createElement("img");
+      img.src = "Layer" + i + ".png";
+      img.alt = "獲得した画像レイヤー" + i;
+      artwork.appendChild(img);
+    }
+  }
+
+  showProgress();
+}
+
+function showProgress() {
+  document.getElementById("progress").textContent =
+    "獲得した画像：" + visited.length + " / 4";
+}
+
+start();
+</script>
+
+</body>
+</html>
