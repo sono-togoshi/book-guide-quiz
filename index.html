@@ -109,6 +109,11 @@ const STORAGE_KEY = "book-guide-quiz-progress";
 const params = new URLSearchParams(location.search);
 const quizNumber = Number(params.get("q")) || 1;
 
+if (quizNumber === 5) {
+  localStorage.removeItem(STORAGE_KEY);
+  location.href = location.pathname;
+}
+  
 let questions = [];
 let answers = [];
 let visited = [];
