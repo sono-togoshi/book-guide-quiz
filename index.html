@@ -155,8 +155,18 @@ async function start() {
     parseQuestions(quizText);
     answers = answerText.trim().split(/\s+/);
 
-    showQuiz();
-    showArtwork();
+if (visited.includes(quizNumber)) {
+  document.getElementById("quizArea").style.display = "none";
+} else {
+  showQuiz();
+}
+
+showArtwork();
+
+if (visited.length === 4) {
+  document.getElementById("quizArea").style.display = "none";
+  document.getElementById("progress").style.display = "none";
+}
 
   } catch (error) {
     questionArea.textContent =
@@ -230,23 +240,24 @@ function showQuiz() {
   });
 }
 
+
 function checkAnswer(selected, button) {
   const correct = answers[quizNumber - 1];
 
   if (selected === correct) {
-    messageArea.textContent = "正解！画像を獲得しました。";
-
     if (!visited.includes(quizNumber)) {
       visited.push(quizNumber);
       saveProgress();
     }
 
-    document.querySelectorAll(".choice").forEach(b => {
-      b.disabled = true;
-    });
-
     showArtwork();
-    showProgress();
+
+    if (visited.length === 4) {
+      document.getElementById("quizArea").style.display = "none";
+      document.getElementById("progress").style.display = "none";
+    } else {
+      document.getElementById("quizArea").style.display = "none";
+    }
 
   } else {
     messageArea.textContent = "残念！もう一度挑戦してみよう。";
@@ -275,6 +286,7 @@ function showProgress() {
 }
 
 start();
+
 </script>
 
 </body>
