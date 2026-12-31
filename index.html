@@ -281,14 +281,15 @@ function checkAnswer(selected, button) {
       saveProgress();
     }
 
-    showArtwork();
+showArtwork();
 
-    if (visited.length === 4) {
-      document.getElementById("quizArea").style.display = "none";
-      document.getElementById("progress").style.display = "none";
-    } else {
-      document.getElementById("quizArea").style.display = "none";
-    }
+if (visited.length === 4) {
+  document.getElementById("quizArea").style.display = "none";
+  document.getElementById("progress").style.display = "none";
+  document.body.classList.add("completed");
+} else {
+  document.getElementById("quizArea").style.display = "none";
+}
 
   } else {
     messageArea.textContent = "残念！もう一度挑戦してみよう。";
