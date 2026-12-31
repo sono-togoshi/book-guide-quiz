@@ -85,6 +85,31 @@ h1 {
   font-size: 16px;
 }
 
+/* 完成作品の全画面表示 */
+body.completed {
+  padding: 0;
+  overflow: hidden;
+}
+
+body.completed h1,
+body.completed h2,
+body.completed #quizArea,
+body.completed #progress {
+  display: none;
+}
+
+body.completed #artwork {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  max-width: none;
+  margin: 0;
+  aspect-ratio: auto;
+  background: #f5f0e6;
+  z-index: 1000;
+}
+  
 </style>
 </head>
 
@@ -171,6 +196,7 @@ showArtwork();
 if (visited.length === 4) {
   document.getElementById("quizArea").style.display = "none";
   document.getElementById("progress").style.display = "none";
+  document.body.classList.add("completed");
 }
 
   } catch (error) {
